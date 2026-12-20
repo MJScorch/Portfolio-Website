@@ -13,7 +13,7 @@ function ReadySignal({ onReady }: { onReady: () => void }) {
   return null
 }
 
-export function CarScene() {
+export function CarScene({ simView = false }: { simView?: boolean }) {
   const [ready, setReady] = useState(false)
   const markReady = useCallback(() => setReady(true), [])
 
@@ -39,7 +39,7 @@ export function CarScene() {
         <ambientLight intensity={0.05} />
         <directionalLight position={[5, 8, 3]} intensity={0.18} />
         <Suspense fallback={null}>
-          <CarModel />
+          <CarModel simView={simView} />
           <Environment files="/hdri/studio.hdr" environmentIntensity={0.85} />
           <ContactShadows position={[0, 0, 0]} opacity={0.55} scale={14} blur={2.4} far={4} />
           <ReadySignal onReady={markReady} />

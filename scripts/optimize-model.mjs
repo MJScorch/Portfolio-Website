@@ -3,6 +3,12 @@
 // whenever the source model changes. Not part of the Vite build — output is
 // committed to public/models/f2006.glb.
 //
+// The source is "2006 Ferrari F2006" by Dave Love (CC BY 4.0):
+// https://sketchfab.com/3d-models/2006-ferrari-f2006-03caa91b72504f9c975b12c1944ebeb2
+// It is not committed. Download the glTF (.glb) from that page and unzip it so
+// that 2006-ferrari-f2006/source/ and 2006-ferrari-f2006/textures/ sit at the
+// repo root before running this.
+//
 // Fidelity over file size: geometry and textures are kept at native
 // resolution/precision. No mesh simplification, no texture resizing or
 // recompression, no geometry quantization. The only changes from the raw

@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Raw Sketchfab download, only read by `npm run optimize:model`. The site ships
+# the optimised public/models/f2006.glb; download the source from Sketchfab
+# into this folder to rebuild it (see README).
+2006-ferrari-f2006/
