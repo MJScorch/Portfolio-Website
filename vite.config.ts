@@ -5,8 +5,6 @@ import { defineConfig, type Plugin } from 'vite'
 /** Maps a request path to the function that serves it in production. */
 const FUNCTIONS: Record<string, string> = {
   '/api/letterboxd': '/netlify/functions/letterboxd.mjs',
-  '/api/waitlist': '/netlify/functions/waitlist.mjs',
-  '/api/waitlist-export': '/netlify/functions/waitlist-export.mjs',
 }
 
 /**

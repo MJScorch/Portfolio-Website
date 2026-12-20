@@ -12,7 +12,7 @@ export function CarControls() {
       enableZoom={false}
       enableDamping
       dampingFactor={0.08}
-      minPolarAngle={Math.PI / 6}
+      minPolarAngle={Math.PI / 4}
       maxPolarAngle={Math.PI / 2.05}
       autoRotate={visible}
       autoRotateSpeed={0.6}
