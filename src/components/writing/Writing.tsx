@@ -4,7 +4,7 @@ import { FilmShelf } from "./FilmShelf"
 
 export function Writing() {
   return (
-    <Section id="writing" title="Writing">
+    <Section id="writing" index={2} title="Writing">
       <RevealOnScroll>
         <FilmShelf />
       </RevealOnScroll>

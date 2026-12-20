@@ -7,7 +7,7 @@ export function Contact() {
   const { email, mailto } = useEmail()
 
   return (
-    <Section id="contact" title="Contact">
+    <Section id="contact" index={3} title="Contact">
       <RevealOnScroll className="flex flex-col gap-8">
         <p className="max-w-[46ch] text-text-dim">
           If you have a role, a project, or an idea, I&rsquo;d be glad to hear about it — feel free to get in touch.

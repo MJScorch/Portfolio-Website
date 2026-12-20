@@ -2,15 +2,22 @@
 
 /* Monochrome only: pure black ground, white type. The "dim" and "muted"
    tokens are the same white at lower opacity rather than separate hues, so
-   nothing on the page introduces a colour accent. */
+   nothing on the page introduces a colour accent. The one exception is
+   --color-signal, the start-light red, kept for small markers. */
 @theme {
   --color-bg: #000000;
   --color-text: #ffffff;
   --color-text-dim: rgba(255, 255, 255, 0.62);
   --color-text-muted: rgba(255, 255, 255, 0.38);
   --color-line: rgba(255, 255, 255, 0.14);
+  --color-signal: #e10600;
 
-  --font-serif: "EB Garamond", Georgia, serif;
+  /* Wide italic grotesk for headings, mono for small labels, and a signature
+     script reserved for the name. */
+  --font-sans: "Archivo", system-ui, sans-serif;
+  --font-display: "Archivo", system-ui, sans-serif;
+  --font-label: "JetBrains Mono", ui-monospace, monospace;
+  --font-signature: "Mrs Saint Delafield", cursive;
 }
 
 html {
@@ -21,9 +28,9 @@ html {
 body {
   background: var(--color-bg);
   color: var(--color-text);
-  font-family: var(--font-serif);
-  font-size: 18px;
-  line-height: 1.7;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.65;
   overflow-x: hidden;
 }
 
@@ -55,4 +62,203 @@ body {
 .reveal.visible {
   opacity: 1;
   transform: none;
+}
+
+/* F1 start gantry (StartLights). Pure CSS so it paints before any 3D loads. */
+.start-gantry {
+  --lamp: clamp(18px, 4.4vw, 30px);
+  position: relative;
+  display: flex;
+  gap: clamp(8px, 2vw, 16px);
+}
+
+.start-gantry__beam {
+  position: absolute;
+  inset: 22% -6% auto;
+  height: 12%;
+  background: linear-gradient(#1c1c1c, #0a0a0a);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.start-gantry__pod {
+  position: relative;
+  display: grid;
+  gap: calc(var(--lamp) * 0.28);
+  padding: calc(var(--lamp) * 0.3);
+  border-radius: calc(var(--lamp) * 0.3);
+  background: linear-gradient(160deg, #1a1a1a, #070707 60%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 40px rgba(0, 0, 0, 0.8);
+}
+
+.start-lamp {
+  width: var(--lamp);
+  height: var(--lamp);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #2b0f0f, #110505 68%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+}
+
+/* Snaps on and off with no fade, as incandescent-free LED gantries do. */
+.start-lamp--on {
+  background: radial-gradient(circle at 38% 32%, #ffd2c8 0, #ff3b2b 28%, #d00000 62%, #7a0000 100%);
+  box-shadow:
+    0 0 calc(var(--lamp) * 0.6) rgba(255, 40, 25, 0.65),
+    0 0 calc(var(--lamp) * 2) rgba(255, 0, 0, 0.28);
+}
+
+/* Signature name: the script's swashes reach past its box, so give it room. */
+.font-signature {
+  padding-inline: 0.04em;
+}
+
+/* ───────────────────────── Backdrop (CircuitBackdrop) ───────────────────────── */
+
+/* 0 over the hero, 1 once it has scrolled away (--scroll comes from
+   CircuitBackdrop). Most depth stays off the car's black studio. */
+html {
+  --fade: clamp(0, calc((var(--scroll, 0) - 150) / 550), 1);
+}
+
+.backdrop-back,
+.backdrop-front {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.backdrop-back {
+  z-index: -1;
+}
+.backdrop-front {
+  z-index: 150;
+}
+
+/* Red glow behind the car, like garage lighting. The canvas is transparent,
+   so it shows through around the model; it stays as the page scrolls. */
+.backdrop-glow {
+  position: absolute;
+  left: calc(50% - 30vmax);
+  top: 18vh;
+  width: 60vmax;
+  height: 45vmax;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(225, 25, 20, 0.4), transparent 64%);
+  filter: blur(90px);
+  opacity: 0.82;
+  translate: 0 calc(var(--scroll, 0) * -0.12px);
+  animation: orb-drift 26s ease-in-out infinite alternate;
+}
+
+/* A cool counter-light lower down, only once past the hero. */
+.backdrop-orb {
+  position: absolute;
+  width: 50vmax;
+  height: 50vmax;
+  right: -20vmax;
+  top: 45vh;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(150, 170, 255, 0.13), transparent 65%);
+  filter: blur(90px);
+  opacity: var(--fade);
+  translate: 0 calc(var(--scroll, 0) * -0.12px);
+  animation: orb-drift 34s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes orb-drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(6vw, -4vh) scale(1.12);
+  }
+}
+
+/* Monza. A faint full outline, the part already "driven" in glowing red, and
+   a brighter head on the end of it, all driven by --track. */
+.backdrop-circuit {
+  position: absolute;
+  inset: 6vh 5vw;
+  width: calc(100% - 10vw);
+  height: calc(100% - 12vh);
+  opacity: var(--fade);
+  translate: 0 calc(var(--scroll, 0) * -0.04px);
+}
+.backdrop-circuit path,
+.backdrop-circuit line {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.backdrop-circuit__outline {
+  stroke: rgba(255, 255, 255, 0.06);
+  stroke-width: 9;
+}
+.backdrop-circuit__drawn {
+  stroke: rgba(255, 60, 40, 0.45);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--track, 0));
+  filter: drop-shadow(0 0 5px rgba(255, 20, 0, 0.6));
+}
+.backdrop-circuit__head {
+  stroke: var(--color-signal);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0.06 2;
+  stroke-dashoffset: calc(0.06 - var(--track, 0));
+  filter: drop-shadow(0 0 6px rgba(255, 20, 0, 0.8));
+}
+.backdrop-circuit__start {
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 3;
+  stroke-dasharray: 4 4;
+}
+
+.backdrop-grain {
+  position: absolute;
+  inset: 0;
+  opacity: calc(0.07 * var(--fade));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.backdrop-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 85% 75% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55));
+  opacity: var(--fade);
+}
+
+/* Section divider: a hairline that fades out at both ends. */
+.section-rule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+}
+
+/* Frosted glass panel around each section's content. */
+.glass-panel:not(:empty) {
+  padding: clamp(20px, 4vw, 36px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 40px 80px -30px rgba(0, 0, 0, 0.9);
+}
+.glass-panel > .reveal > div {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-glow,
+  .backdrop-orb {
+    animation: none;
+  }
 }

@@ -1,13 +1,22 @@
 import { ContactShadows, Environment, PerspectiveCamera } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
-import { Suspense } from "react"
+import { Suspense, useCallback, useEffect, useState } from "react"
 import * as THREE from "three"
 import { CarControls } from "./CarControls"
 import { CarModel } from "./CarModel"
-import { LoadingOverlay } from "./LoadingOverlay"
 import { ResponsiveFraming } from "./ResponsiveFraming"
+import { StartLights } from "./StartLights"
+
+/** Mounts only once everything in its Suspense boundary has resolved. */
+function ReadySignal({ onReady }: { onReady: () => void }) {
+  useEffect(onReady, [onReady])
+  return null
+}
 
 export function CarScene() {
+  const [ready, setReady] = useState(false)
+  const markReady = useCallback(() => setReady(true), [])
+
   return (
     <div className="absolute inset-0">
       <Canvas
@@ -33,11 +42,12 @@ export function CarScene() {
           <CarModel />
           <Environment files="/hdri/studio.hdr" environmentIntensity={0.85} />
           <ContactShadows position={[0, 0, 0]} opacity={0.55} scale={14} blur={2.4} far={4} />
+          <ReadySignal onReady={markReady} />
         </Suspense>
         <CarControls />
         <ResponsiveFraming />
       </Canvas>
-      <LoadingOverlay />
+      <StartLights ready={ready} />
     </div>
   )
 }
