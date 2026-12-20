@@ -1,13 +1,22 @@
-import { ContactShadows, PerformanceMonitor, PerspectiveCamera } from "@react-three/drei"
+import { ContactShadows, PerspectiveCamera } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
-import { Suspense, useCallback, useEffect, useState } from "react"
+import { Suspense, useCallback, useEffect, useRef, useState } from "react"
 import * as THREE from "three"
+import { useCanvasActive } from "../../hooks/useCanvasActive"
 import { CarControls } from "./CarControls"
 import { CarEffects } from "./CarEffects"
 import { CarModel } from "./CarModel"
+import { FrameLoop } from "./FrameLoop"
 import { ResponsiveFraming } from "./ResponsiveFraming"
 import { StartLights } from "./StartLights"
 import { StudioEnvironment } from "./StudioEnvironment"
+
+/**
+ * Sharpest pixel ratio the car renders at. Ambient occlusion scales with
+ * pixel count: on an M4, 1.75x renders in about 12 ms, well inside the 60 fps
+ * budget, while 2x takes about 14 ms and looks no different.
+ */
+const MAX_DPR: [number, number] = [1, window.matchMedia("(pointer: coarse)").matches ? 1.5 : 1.75]
 
 /** Mounts only once everything in its Suspense boundary has resolved. */
 function ReadySignal({ onReady }: { onReady: () => void }) {
@@ -18,14 +27,14 @@ function ReadySignal({ onReady }: { onReady: () => void }) {
 export function CarScene({ simView = false }: { simView?: boolean }) {
   const [ready, setReady] = useState(false)
   const markReady = useCallback(() => setReady(true), [])
-  // Resolution adapts to the device: post-processing cost scales with pixel
-  // count, so a slow GPU drops towards 1x and a fast one climbs to 2x.
-  const [dpr, setDpr] = useState(1.5)
+  const container = useRef<HTMLDivElement>(null)
+  const active = useCanvasActive(container)
 
   return (
-    <div className="absolute inset-0">
+    <div ref={container} className="absolute inset-0">
       <Canvas
-        dpr={dpr}
+        frameloop="never"
+        dpr={MAX_DPR}
         gl={{
           antialias: true,
           powerPreference: "high-performance",
@@ -44,11 +53,13 @@ export function CarScene({ simView = false }: { simView?: boolean }) {
         <Suspense fallback={null}>
           <CarModel simView={simView} />
           <StudioEnvironment />
-          <ContactShadows position={[0, 0, 0]} opacity={0.55} scale={14} blur={2.4} far={4} />
+          {/* The car never moves over the floor (only the camera orbits), so
+              the shadow is drawn once instead of re-rendered every frame. */}
+          <ContactShadows position={[0, 0, 0]} opacity={0.55} scale={14} blur={2.4} far={4} frames={1} />
           <ReadySignal onReady={markReady} />
         </Suspense>
-        <PerformanceMonitor onChange={({ factor }) => setDpr(Math.round((1 + factor) * 4) / 4)} />
         <CarEffects enabled={!simView} />
+        <FrameLoop active={active} />
         <CarControls />
         <ResponsiveFraming />
       </Canvas>
