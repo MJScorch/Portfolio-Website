@@ -145,9 +145,9 @@ html {
   width: 60vmax;
   height: 45vmax;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(225, 25, 20, 0.4), transparent 64%);
+  background: radial-gradient(ellipse, rgba(222, 25, 20, 0.36), transparent 63%);
   filter: blur(90px);
-  opacity: 0.82;
+  opacity: 0.71;
   translate: 0 calc(var(--scroll, 0) * -0.12px);
   animation: orb-drift 26s ease-in-out infinite alternate;
 }
