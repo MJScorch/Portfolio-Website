@@ -34,7 +34,7 @@ export function SoundToggle({ soundOn, onToggle }: { soundOn: boolean; onToggle:
       {...{ [AUDIO_CONTROL_ATTR]: "" }}
       aria-pressed={soundOn}
       aria-label={soundOn ? "Mute music" : "Play music"}
-      className="pointer-events-auto hidden items-center gap-2 text-[11px] tracking-[0.06em] text-text-muted uppercase transition-colors hover:text-text sm:flex sm:text-[13px] sm:tracking-[0.1em]"
+      className="font-label pointer-events-auto hidden items-center gap-2 text-[11px] tracking-[0.04em] text-text-muted uppercase transition-colors hover:text-text sm:flex sm:text-[13px]"
     >
       {soundOn ? <SpeakerOn /> : <SpeakerOff />}
       {soundOn ? "Sound on" : "Sound off"}

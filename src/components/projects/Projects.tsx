@@ -8,6 +8,7 @@ export function Projects() {
   return (
     <Section
       id="projects"
+      index={1}
       title="Projects"
       action={
         <a
@@ -44,10 +45,10 @@ export function Projects() {
                         <GitHubIcon className="h-4 w-4 text-text-muted" />
                       </a>
                     ) : (
-                      <h3 className="text-xl text-text">{project.name}</h3>
+                      <h3 className="font-display text-xl text-text">{project.name}</h3>
                     )}
                   </div>
-                  <p className="text-[13px] tracking-[0.06em] text-text-muted uppercase transition-colors duration-300 group-hover:text-text-dim">
+                  <p className="font-label text-[13px] tracking-[0.04em] text-text-muted uppercase transition-colors duration-300 group-hover:text-text-dim">
                     {project.stack}
                   </p>
                   <p className="text-[15px] text-text-dim transition-colors duration-300 group-hover:text-text">

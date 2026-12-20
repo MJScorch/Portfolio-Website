@@ -17,13 +17,13 @@ export function ProfileLinks({ className = "" }: { className?: string }) {
   ]
 
   return (
-    <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 ${className}`}>
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-6 ${className}`}>
       {links.map((link) => (
         <a
           key={link.label}
           href={link.href}
           {...(link.external ? { target: "_blank", rel: "noopener" } : {})}
-          className="flex items-center gap-2 text-[15px] text-text-dim transition-colors hover:text-text"
+          className="flex items-center gap-1.5 text-[14px] text-text-dim sm:gap-2 sm:text-[15px] transition-colors hover:text-text"
         >
           {link.icon}
           {link.label}

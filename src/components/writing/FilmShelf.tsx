@@ -22,7 +22,7 @@ export function FilmShelf() {
   return (
     <div className="mt-16">
       <div className="mb-5 flex items-baseline justify-between gap-6">
-        <h3 className="text-[13px] tracking-[0.12em] text-text-dim uppercase">Recently watched</h3>
+        <h3 className="font-label text-[13px] tracking-[0.04em] text-text-dim uppercase">Recently watched</h3>
         <a
           href={LETTERBOXD_URL}
           target="_blank"

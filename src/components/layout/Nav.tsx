@@ -11,7 +11,7 @@ const NAV_ITEMS = [
 const NAV_IDS = NAV_ITEMS.map((item) => item.id)
 
 const LINK_CLASS =
-  "text-[11px] tracking-[0.06em] text-text-dim uppercase transition-colors hover:text-text sm:text-[13px] sm:tracking-[0.1em]"
+  "font-label text-[11px] tracking-[0.04em] text-text-dim uppercase transition-colors hover:text-text sm:text-[13px]"
 
 export function Nav() {
   const active = useActiveSection(NAV_IDS)
@@ -21,7 +21,7 @@ export function Nav() {
       <div className="mx-auto flex max-w-[860px] items-center justify-between gap-4 px-5 sm:px-8">
         {/* The wordmark is redundant on a phone — the name is right below it in
             the hero — and dropping it is what lets all four links fit. */}
-        <a href="#hero" className="hidden text-[15px] font-medium tracking-[0.08em] text-text sm:block">
+        <a href="#hero" className="font-signature hidden text-[30px] leading-none text-text sm:block">
           M.Scorziello
         </a>
         <ul className="flex w-full justify-between gap-3 sm:w-auto sm:justify-end sm:gap-7">
