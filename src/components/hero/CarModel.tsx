@@ -1,5 +1,5 @@
 import { useGLTF } from "@react-three/drei"
-import { useFrame, type ThreeElement } from "@react-three/fiber"
+import { useFrame, useThree, type ThreeElement } from "@react-three/fiber"
 import { useEffect, useLayoutEffect, useRef } from "react"
 import * as THREE from "three"
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion"
@@ -7,88 +7,57 @@ import { simMaterialFor, simTime } from "./simMaterial"
 
 const MODEL_URL = "/models/f2006.glb"
 
-/** Bodywork panels that should read as glossy automotive paint. */
-const PAINTED_PANELS = new Set(["WCCARBODY.021", "WCEXTRA0.023", "WCEXTRA1.023", "WCWING.023"])
-
-/** Tyre sidewall and tread. */
-const TYRES = new Set(["side.023", "tread.023"])
-
-/** Wheel rims, spokes and hub — dark anodised, not bare metal. */
-const RIMS = new Set(["F248_RIM.003", "F248_RIM_BLUR.003", "FERSPOKES_BLUR.003", "FE2HUB.003"])
-
 /**
- * How bright the environment reflection (before Fresnel) on the painted panels
- * may get: REFLECTION_CEILING_FACE_ON where a panel faces the camera, rising
- * to REFLECTION_CEILING_SLANTED where it is seen at a slant. Between the two
- * FACING thresholds (cosine of the view angle) the ceiling blends smoothly.
- * Each ceiling also has a knee at 40% of it, below which nothing changes.
+ * Surface settings per material, taken from the model's own Sketchfab viewer
+ * setup. The Blender export that produced the .glb dropped or mangled most of
+ * them: every normal map was exported at scale 0 (switched off), every
+ * metalness at 0, and Sketchfab's *gloss* values were written out as
+ * *roughness* (so a 0.755-gloss rim became 0.755-rough). Values here are
+ * three.js terms: roughness = 1 - gloss.
  *
- * Why: the studio HDRI's light sources peak around 3,300 against a median of
- * ~0.01. The body is a low-poly game mesh, so long panels like the nose sides
- * are nearly flat and reflect one direction across their whole area. When that
- * direction lands on a light, the reflection is so strong that even the 4%
- * Fresnel of paint and clearcoat outweighs the dimly lit red underneath, and
- * the entire panel tone-maps to flat white (decals included).
- *
- * Real paint seen head-on reflects only ~4%, so a face-on panel that reads as
- * white is the artefact; that is where the ceiling is lowest. At a slant,
- * strong reflections are natural, so glare such as the softbox highlight on
- * the nose seen from the front is mostly kept. Diffuse lighting is untouched.
+ * - `specular` is three's specularIntensity: 1 = the standard 4% dielectric
+ *   reflectance, 2 = Sketchfab's "Specular F0 = 1" (8%).
+ * - `blend` marks the motion-blur cards (spinning-rim and spoke textures),
+ *   which Sketchfab draws alpha-blended over the static wheel.
  */
-const REFLECTION_CEILING_FACE_ON = 1.5
-const REFLECTION_CEILING_SLANTED = 6
-const FACING_SLANTED = 0.35
-const FACING_FACE_ON = 0.75
-
-const COMPRESS_REFLECTIONS_GLSL = /* glsl */ `
-vec3 compressReflection( vec3 c, float ceiling ) {
-  float knee = ceiling * 0.4;
-  float peak = max( c.r, max( c.g, c.b ) );
-  if ( peak <= knee ) return c;
-  float excess = peak - knee;
-  float squeezed = knee + excess / ( 1.0 + excess / ( ceiling - knee ) );
-  return c * ( squeezed / peak );
+interface Surface {
+  metalness?: number
+  roughness?: number
+  normal?: number
+  clearcoat?: number
+  specular?: number
+  blend?: boolean
+  /** Multiplies the exported base colour, e.g. to darken rubber. */
+  tint?: number
 }
-`
 
-/**
- * Soft-limits the image-based reflection (base specular and clearcoat) right
- * after three.js samples it, preserving hue. Values below the knee are
- * unchanged; above it they ease towards the view-dependent ceiling instead of
- * clipping.
- */
-function limitReflections(material: THREE.MeshPhysicalMaterial) {
-  material.onBeforeCompile = (shader) => {
-    const patched = shader.fragmentShader
-      .replace("void main() {", `${COMPRESS_REFLECTIONS_GLSL}\nvoid main() {`)
-      .replace(
-        "#include <lights_fragment_maps>",
-        `#include <lights_fragment_maps>
-#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
-  float reflectionFacing = saturate( dot( geometryNormal, geometryViewDir ) );
-  float reflectionCeiling = mix(
-    ${REFLECTION_CEILING_SLANTED.toFixed(2)},
-    ${REFLECTION_CEILING_FACE_ON.toFixed(2)},
-    smoothstep( ${FACING_SLANTED.toFixed(2)}, ${FACING_FACE_ON.toFixed(2)}, reflectionFacing )
-  );
-  radiance = compressReflection( radiance, reflectionCeiling );
-  #ifdef USE_CLEARCOAT
-    clearcoatRadiance = compressReflection( clearcoatRadiance, reflectionCeiling );
-  #endif
-#endif`,
-      )
-    if (import.meta.env.DEV && !patched.includes("radiance = compressReflection(")) {
-      console.warn("limitReflections: three.js shader chunk changed; reflections are not being limited")
-    }
-    shader.fragmentShader = patched
-  }
-  // Keep the patched program separate from any unpatched physical material.
-  material.customProgramCacheKey = () => "limit-reflections"
+/** Bodywork panels: metallic-flake red under a glossy clear coat. */
+const PAINT: Surface = { metalness: 0.3, roughness: 0.2, normal: 1, clearcoat: 1, specular: 2 }
+
+const SURFACES: Record<string, Surface> = {
+  "WCCARBODY.021": PAINT,
+  "WCEXTRA0.023": PAINT,
+  "WCWING.023": PAINT,
+  "WCEXTRA1.023": { metalness: 0, roughness: 0.3, normal: 0, specular: 2 },
+  "tread.023": { roughness: 0.4, normal: 1, specular: 0.8, tint: 0.7 },
+  "side.023": { roughness: 0.4, normal: 1, specular: 1.2, tint: 0.7 },
+  "F248_RIM.003": { metalness: 1, roughness: 0.245, normal: 0 },
+  "F248_RIM_BLUR.003": { roughness: 0.755, normal: 0, blend: true },
+  "FERSPOKES_BLUR.003": { roughness: 0.755, specular: 1, blend: true },
+  "FERSHIELD_2_Blur.003": { blend: true },
+  "WCWINDOW.011": { metalness: 1, roughness: 0, specular: 2, blend: true },
+  "WGLASS.005": { metalness: 1, roughness: 0.41 },
+  "MIRROR.017": { metalness: 1, roughness: 0, specular: 0.8, tint: 1 },
+  "CARBFBDNOSPEC.023": { roughness: 0.3, specular: 0.6 },
+  "FER06WHEEL.003": { roughness: 0.553, specular: 0.6 },
 }
+
+const TEXTURE_SLOTS = ["map", "normalMap", "roughnessMap", "metalnessMap", "specularIntensityMap", "specularColorMap"] as const
 
 /** Loads the F2006 and centers it on X/Z with its lowest point sitting on y = 0, regardless of how the source mesh was authored. */
 export function CarModel({ simView = false, ...props }: ThreeElement<typeof THREE.Group> & { simView?: boolean }) {
   const { scene } = useGLTF(MODEL_URL)
+  const maxAnisotropy = useThree((state) => state.gl.capabilities.getMaxAnisotropy())
   const groupRef = useRef<THREE.Group>(null!)
   /** Each mesh's own material, so sim view can be switched off again. */
   const liveryRef = useRef(new Map<THREE.Mesh, THREE.Material | THREE.Material[]>())
@@ -99,56 +68,40 @@ export function CarModel({ simView = false, ...props }: ThreeElement<typeof THRE
     const center = box.getCenter(new THREE.Vector3())
     groupRef.current.position.set(-center.x, -box.min.y, -center.z)
 
-    // The export carries no KHR_materials_clearcoat, and every surface was
-    // authored fairly rough (paint ~0.37, tyres ~0.78-0.89). That rough a
-    // surface scatters the studio HDRI into a flat wash instead of mirroring
-    // its softbox as a defined streak — which is exactly what reads as
-    // "matte red with a light on it" rather than waxed paint.
-    //
-    // The HDRI itself is well suited to this (a dark studio with a bright
-    // umbrella and ceiling light, ~1900:1 dynamic range), so the fix is to
-    // make the surfaces smooth enough to actually reflect it. Only gloss
-    // properties are touched — all exported maps, colours and factors stay.
     scene.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return
       const material = obj.material as THREE.MeshPhysicalMaterial
 
-      if (PAINTED_PANELS.has(material.name)) {
-        // Clearcoat carries the wet, waxed depth. Roughness is deliberately
-        // not pushed to a mirror finish — below ~0.2 the softbox reflection
-        // blows whole panels out to white at glancing angles. Darkening the
-        // colour multiplier deepens the red towards the reference crimson,
-        // which the specular would otherwise wash toward orange.
-        material.clearcoat = 1
-        material.clearcoatRoughness = 0.06
-        material.roughness = 0.24
-        material.color.setScalar(0.82)
-        limitReflections(material)
-        material.needsUpdate = true
-        return
+      // Sharp textures at grazing angles: without anisotropic filtering the
+      // decals and tyre lettering smear as soon as a panel turns away.
+      for (const slot of TEXTURE_SLOTS) {
+        const texture = material[slot]
+        if (texture) texture.anisotropy = maxAnisotropy
       }
 
-      if (TYRES.has(material.name)) {
-        // Blacker and wetter, like scrubbed race rubber. Darkening via the
-        // material colour keeps the Bridgestone lettering legible instead of
-        // crushing it, since it multiplies the existing texture.
-        material.color.setScalar(0.42)
-        material.roughness = 0.42
-        material.needsUpdate = true
-        return
+      const surface = SURFACES[material.name]
+      if (!surface) return
+      if (surface.metalness !== undefined) material.metalness = surface.metalness
+      if (surface.roughness !== undefined) material.roughness = surface.roughness
+      // Without stored tangents three derives them in the shader, and glTF's
+      // normal-map convention then needs Y negated (GLTFLoader does the same).
+      if (surface.normal !== undefined && material.normalMap) {
+        const ySign = obj.geometry.hasAttribute("tangent") ? 1 : -1
+        material.normalScale.set(surface.normal, surface.normal * ySign)
       }
-
-      if (RIMS.has(material.name)) {
-        // The rim textures are already near-black (RGB ~30), but at the
-        // authored roughness of 0.76 they scatter the studio environment
-        // into a flat grey wash. Tightening them keeps the rims reading
-        // black with a defined highlight rather than uniformly lit grey.
-        material.color.setScalar(0.55)
-        material.roughness = 0.45
-        material.needsUpdate = true
+      if (surface.specular !== undefined && material.isMeshPhysicalMaterial) material.specularIntensity = surface.specular
+      if (surface.clearcoat !== undefined && material.isMeshPhysicalMaterial) {
+        material.clearcoat = surface.clearcoat
+        material.clearcoatRoughness = 0.04
       }
+      if (surface.tint !== undefined) material.color.setScalar(surface.tint)
+      if (surface.blend) {
+        material.transparent = true
+        material.depthWrite = false
+      }
+      material.needsUpdate = true
     })
-  }, [scene])
+  }, [scene, maxAnisotropy])
 
   useEffect(() => {
     const livery = liveryRef.current
